@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORINJI COIN — Digital Coin Wallet</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(145deg, #050d1a 0%, #071b24 45%, #06241e 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+    }
+
+    /* Glassmorphism Cards */
+    .glass-card {
+      background: linear-gradient(135deg, rgba(16, 42, 66, 0.72) 0%, rgba(8, 36, 33, 0.78) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(52, 211, 153, 0.18);
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .wallet-hero-card {
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.32), transparent 55%),
+                  linear-gradient(135deg, #0b1f3a 0%, #0b3834 55%, #064e3b 100%);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      box-shadow: 0 24px 50px -12px rgba(6, 78, 59, 0.55);
+    }
+
+    /* Payment Success SVG Stroke Animations */
+    @keyframes drawCircle {
+      0% {
+        stroke-dashoffset: 314;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes drawCheck {
+      0% {
+        stroke-dashoffset: 80;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes fadeUp {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-circle {
+      stroke-dasharray: 314;
+      stroke-dashoffset: 314;
+      animation: drawCircle 0.85s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    }
+
+    .animate-check {
+      stroke-dasharray: 80;
+      stroke-dashoffset: 80;
+      animation: drawCheck 0.55s cubic-bezier(0.65, 0, 0.35, 1) 0.75s forwards;
+    }
+
+    .animate-fade-up {
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 1.15s forwards;
+    }
+
+    .slide-in {
+      animation: fadeUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Firebase SDKs (Modular via window bridge for hosting) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, query, onSnapshot, runTransaction, serverTimestamp, getDocs } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+
+    // =========================================================================
+    // ТАНЗИМОТИ FIREBASE (Агар лоиҳаи Firebase дошта бошед, ин ҷо ворид кунед)
+    // Агар хостгорӣ кунед ва инро тағйир надиҳед, барнома бо базаи дохилӣ кор мекунад!
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      window.FB = {
+        enabled: true,
+        auth: getAuth(app),
+        db: getFirestore(app),
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        signOut,
+        onAuthStateChanged,
+        doc,
+        getDoc,
+        setDoc,
+        collection,
+        query,
+        onSnapshot,
+        runTransaction,
+        serverTimestamp,
+        getDocs
+      };
+    } else {
+      window.FB = { enabled: false };
+    }
+    window.dispatchEvent(new Event("fb-ready"));
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // I18N TRANSLATIONS (ENGLISH DEFAULT & RUSSIAN)
+    // =========================================================================
+    const translations = {
+      en: {
+        brandName: "ORINJI COIN",
+        brandTagline: "Next-Gen Digital Coin Wallet",
+        loginTitle: "Welcome Back",
+        loginSubtitle: "Sign in to your ORINJI COIN wallet",
+        registerTitle: "Create Wallet",
+        registerSubtitle: "Open your instant digital coin account",
+        fullName: "Full Name",
+        fullNamePlaceholder: "e.g. Imron Kholiqzoda",
+        email: "Email Address",
+        emailPlaceholder: "name@example.com",
+        password: "Password",
+        passwordPlaceholder: "Minimum 6 characters",
+        signInBtn: "Sign In",
+        signUpBtn: "Create Account",
+        noAccount: "Don't have a wallet?",
+        hasAccount: "Already have a wallet?",
+        switchToRegister: "Register",
+        switchToLogin: "Log In",
+        demoHint: "Quick Demo Accounts (Click to fill):",
+        totalBalance: "Total Balance",
+        walletId: "Wallet ID",
+        sendBtn: "SEND",
+        topUpAction: "Top Up",
+        recentTransactions: "Transaction History",
+        viewAll: "View All",
+        noTransactions: "No transactions yet",
+        noTransactionsSub: "Your sent and received ORINJI coins will appear here.",
+        sentTo: "Sent to",
+        receivedFrom: "Received from",
+        topUpLabel: "Wallet Top-up",
+        menuTopUp: "Пополнение кошелька", // Overridden below for strict language separation!
+        navTopUp: "Wallet Top-up",
+        navHistory: "Transaction History",
+        navSettings: "Settings",
+        navProfile: "Profile",
+        logout: "Log Out",
+        topUpTitle: "Wallet Top-up",
+        enterAmount: "Enter ORINJI coins amount",
+        quickAmounts: "Quick Select",
+        nextBtn: "NEXT",
+        confirmTopUpTitle: "Confirm Top-up",
+        amountToAdd: "Amount to Credit",
+        feeFree: "Commission: 0 ORINJI (Free)",
+        confirmBtn: "CONFIRM",
+        backBtn: "Back",
+        topUpSuccessTitle: "WALLET TOPPED UP",
+        topUpSuccessSub: "added to your balance",
+        doneBtn: "DONE",
+        sendTitle: "Send ORINJI Coins",
+        recipientLabel: "Recipient Name",
+        recipientPlaceholder: "Start typing recipient's name...",
+        noUsersFound: "No registered users found",
+        amountLabel: "Amount of ORINJI Coins",
+        availableBalance: "Available balance",
+        payBtn: "PAY",
+        confirmTransferTitle: "Confirm Transfer",
+        recipient: "Recipient",
+        transferAmount: "Transfer Amount",
+        confirmPayBtn: "CONFIRM & PAY",
+        paymentSuccessTitle: "PAYMENT SUCCESSFUL",
+        sentSummary: "sent to",
+        profileTitle: "User Profile",
+        accountStatus: "Verified Digital Wallet",
+        memberSince: "Account Status",
+        activeStatus: "Active • Protected",
+        settingsTitle: "Wallet Settings",
+        languageSetting: "Interface Language",
+        securitySetting: "Transaction Protection",
+        securityDesc: "Atomic balance verification & duplicate prevention active",
+        resetDemoData: "Reset Demo Data",
+        resetConfirm: "Demo data restored!",
+        errFillFields: "Please fill in all fields.",
+        errInvalidEmail: "Please enter a valid email address.",
+        errShortPassword: "Password must be at least 6 characters.",
+        errUserExists: "An account with this email already exists.",
+        errInvalidCreds: "Invalid email or password.",
+        errSelectRecipient: "Please select a valid registered recipient.",
+        errSelfTransfer: "You cannot send coins to yourself.",
+        errInvalidAmount: "Please enter a valid amount greater than 0.",
+        errInsufficientFunds: "Insufficient ORINJI coin balance."
+      },
+      ru: {
+        brandName: "ORINJI COIN",
+        brandTagline: "Цифровой кошелёк нового поколения",
+        loginTitle: "С возвращением",
+        loginSubtitle: "Войдите в свой кошелёк ORINJI COIN",
+        registerTitle: "Создать кошелёк",
+        registerSubtitle: "Откройте мгновенный цифровой счёт",
+        fullName: "Имя и фамилия",
+        fullNamePlaceholder: "Например: Имрон Холикзода",
+        email: "Электронная почта",
+        emailPlaceholder: "name@example.com",
+        password: "Пароль",
+        passwordPlaceholder: "Минимум 6 символов",
+        signInBtn: "Войти",
+        signUpBtn: "Создать аккаунт",
+        noAccount: "Нет кошелька?",
+        hasAccount: "Уже есть кошелёк?",
+        switchToRegister: "Регистрация",
+        switchToLogin: "Войти",
+        demoHint: "Демо-аккаунты (нажмите для входа):",
+        totalBalance: "Общий баланс",
+        walletId: "ID кошелька",
+        sendBtn: "ОТПРАВИТЬ",
+        topUpAction: "Пополнить",
+        recentTransactions: "История операций",
+        viewAll: "Все операции",
+        noTransactions: "Операций пока нет",
+        noTransactionsSub: "Здесь будут отображаться отправленные и полученные монеты.",
+        sentTo: "Отправлено",
+        receivedFrom: "Получено от",
+        topUpLabel: "Пополнение кошелька",
+        navTopUp: "Пополнение кошелька",
+        navHistory: "История операций",
+        navSettings: "Настройки",
+        navProfile: "Профиль",
+        logout: "Выйти из аккаунта",
+        topUpTitle: "Пополнение кошелька",
+        enterAmount: "Введите количество монет ORINJI",
+        quickAmounts: "Быстрый выбор",
+        nextBtn: "ДАЛЕЕ",
+        confirmTopUpTitle: "Подтверждение пополнения",
+        amountToAdd: "Сумма зачисления",
+        feeFree: "Комиссия: 0 ORINJI (Без комиссии)",
+        confirmBtn: "ПОДТВЕРДИТЬ",
+        backBtn: "Назад",
+        topUpSuccessTitle: "КОШЕЛЁК ПОПОЛНЕН",
+        topUpSuccessSub: "зачислено на ваш баланс",
+        doneBtn: "ГОТОВО",
+        sendTitle: "Перевод ORINJI Coin",
+        recipientLabel: "Имя получателя",
+        recipientPlaceholder: "Начните вводить имя получателя...",
+        noUsersFound: "Пользователи не найдены",
+        amountLabel: "Количество монет ORINJI",
+        availableBalance: "Доступный баланс",
+        payBtn: "ОПЛАТИТЬ",
+        confirmTransferTitle: "Подтверждение перевода",
+        recipient: "Получатель",
+        transferAmount: "Сумма перевода",
+        confirmPayBtn: "ПОДТВЕРДИТЬ И ОПЛАТИТЬ",
+        paymentSuccessTitle: "ПЛАТЁЖ УСПЕШНО ВЫПОЛНЕН",
+        sentSummary: "отправлено пользователю",
+        profileTitle: "Профиль пользователя",
+        accountStatus: "Верифицированный кошелёк",
+        memberSince: "Статус счёта",
+        activeStatus: "Активен • Защищён",
+        settingsTitle: "Настройки кошелька",
+        languageSetting: "Язык интерфейса",
+        securitySetting: "Защита транзакций",
+        securityDesc: "Атомарная проверка баланса и защита от дублей активны",
+        resetDemoData: "Сбросить демо-данные",
+        resetConfirm: "Демо-данные восстановлены!",
+        errFillFields: "Пожалуйста, заполните все поля.",
+        errInvalidEmail: "Введите корректный адрес электронной почты.",
+        errShortPassword: "Пароль должен содержать минимум 6 символов.",
+        errUserExists: "Аккаунт с такой почтой уже существует.",
+        errInvalidCreds: "Неверный email или пароль.",
+        errSelectRecipient: "Выберите зарегистрированного получателя из списка.",
+        errSelfTransfer: "Нельзя переводить монеты самому себе.",
+        errInvalidAmount: "Введите корректную сумму больше 0.",
+        errInsufficientFunds: "Недостаточно монет ORINJI на балансе."
+      }
+    };
+
+    // =========================================================================
+    // ICON COMPONENT (LUCIDE WRAPPER)
+    // =========================================================================
+    const Icon = ({ name, className = "w-5 h-5" }) => {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (ref.current && window.lucide) {
+          ref.current.innerHTML = "";
+          const i = document.createElement("i");
+          i.setAttribute("data-lucide", name);
+          i.className = className;
+          ref.current.appendChild(i);
+          window.lucide.createIcons({ root: ref.current });
+        }
+      }, [name, className]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" />;
+    };
+
+    // =========================================================================
+    // DEFAULT SEED USERS FOR INSTANT TESTING ON ANY HOSTING
+    // =========================================================================
+    const SEED_USERS = [
+      {
+        uid: "usr_imron",
+        name: "Imron Kholiqzoda",
+        email: "imron@orinji.tj",
+        password: "123456",
+        walletId: "ORJ-8841-2090",
+        balance: 12500.00
+      },
+      {
+        uid: "usr_farzona",
+        name: "Farzona Rahmonova",
+        email: "farzona@orinji.tj",
+        password: "123456",
+        walletId: "ORJ-4419-7731",
+        balance: 8400.00
+      },
+      {
+        uid: "usr_rustam",
+        name: "Rustam Safarov",
+        email: "rustam@orinji.tj",
+        password: "123456",
+        walletId: "ORJ-9920-1184",
+        balance: 5200.00
+      },
+      {
+        uid: "usr_madina",
+        name: "Madina Karimova",
+        email: "madina@orinji.tj",
+        password: "123456",
+        walletId: "ORJ-3302-6510",
+        balance: 9150.00
+      },
+      {
+        uid: "usr_alisher",
+        name: "Alisher Navoi",
+        email: "alisher@orinji.tj",
+        password: "123456",
+        walletId: "ORJ-7105-4920",
+        balance: 15000.00
+      }
+    ];
+
+    const SEED_TRANSACTIONS = [
+      {
+        id: "tx_init_1",
+        type: "receive",
+        senderUid: "usr_farzona",
+        senderName: "Farzona Rahmonova",
+        recipientUid: "usr_imron",
+        recipientName: "Imron Kholiqzoda",
+        amount: 1500,
+        timestamp: Date.now() - 1000 * 60 * 60 * 5
+      },
+      {
+        id: "tx_init_2",
+        type: "send",
+        senderUid: "usr_imron",
+        senderName: "Imron Kholiqzoda",
+        recipientUid: "usr_rustam",
+        recipientName: "Rustam Safarov",
+        amount: 450,
+        timestamp: Date.now() - 1000 * 60 * 60 * 24
+      }
+    ];
+
+    // =========================================================================
+    // PAYMENT / TOP-UP SUCCESS FULLSCREEN OVERLAY
+    // =========================================================================
+    const SuccessOverlay = ({ title, recipientName, amount, subLabel, doneLabel, onDone, isTopUp = false }) => {
+      return (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center"
+             style={{ background: "linear-gradient(155deg, #04101f 0%, #062829 50%, #053b2e 100%)" }}>
+          
+          {/* Ambient Glow */}
+          <div className="absolute w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
+
+          {/* Animated Circle + Checkmark SVG */}
+          <div className="relative w-32 h-32 mb-8 flex items-center justify-center">
+            <svg className="w-32 h-32 -rotate-90" viewBox="0 0 110 110">
+              <circle
+                cx="55"
+                cy="55"
+                r="50"
+                fill="none"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="55"
+                cy="55"
+                r="50"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="animate-circle"
+              />
+            </svg>
+            <svg className="w-16 h-16 absolute" viewBox="0 0 60 60">
+              <path
+                d="M16 31 L26 41 L45 20"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="animate-check"
+              />
+            </svg>
+          </div>
+
+          {/* Animated Text & Summary */}
+          <div className="animate-fade-up max-w-sm w-full space-y-4">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-wide text-white uppercase">
+              {title}
+            </h2>
+
+            <div className="bg-white/5 border border-emerald-400/25 rounded-2xl p-5 backdrop-blur-md space-y-2">
+              <div className="text-3xl sm:text-4xl font-extrabold text-emerald-400">
+                {Number(amount).toLocaleString()} <span className="text-base font-bold text-white/80">ORINJI</span>
+              </div>
+              {isTopUp ? (
+                <p className="text-sm text-white/75">{subLabel}</p>
+              ) : (
+                <p className="text-sm text-white/80">
+                  {subLabel} <span className="font-bold text-white">{recipientName}</span>
+                </p>
+              )}
+            </div>
+
+            <button
+              onClick={onDone}
+              className="w-full mt-6 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold tracking-wider text-sm transition shadow-lg shadow-emerald-500/25"
+            >
+              {doneLabel}
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MAIN APPLICATION
+    // =========================================================================
+    function App() {
+      // Language state (Default: 'en', persisted in localStorage)
+      const [lang, setLang] = useState(() => localStorage.getItem("orinji_lang") || "en");
+      const t = translations[lang] || translations.en;
+
+      const toggleLanguage = (newLang) => {
+        setLang(newLang);
+        localStorage.setItem("orinji_lang", newLang);
+      };
+
+      // Database & Auth State
+      const [users, setUsers] = useState(() => {
+        const saved = localStorage.getItem("orinji_users");
+        return saved ? JSON.parse(saved) : SEED_USERS;
+      });
+
+      const [transactions, setTransactions] = useState(() => {
+        const saved = localStorage.getItem("orinji_txs");
+        return saved ? JSON.parse(saved) : SEED_TRANSACTIONS;
+      });
+
+      const [currentUserUid, setCurrentUserUid] = useState(() => {
+        return localStorage.getItem("orinji_session_uid") || null;
+      });
+
+      // Persist local database changes
+      useEffect(() => {
+        localStorage.setItem("orinji_users", JSON.stringify(users));
+      }, [users]);
+
+      useEffect(() => {
+        localStorage.setItem("orinji_txs", JSON.stringify(transactions));
+      }, [transactions]);
+
+      useEffect(() => {
+        if (currentUserUid) {
+          localStorage.setItem("orinji_session_uid", currentUserUid);
+        } else {
+          localStorage.removeItem("orinji_session_uid");
+        }
+      }, [currentUserUid]);
+
+      const currentUser = useMemo(
+        () => users.find((u) => u.uid === currentUserUid) || null,
+        [users, currentUserUid]
+      );
+
+      // Navigation & UI Modals
+      const [activePage, setActivePage] = useState("dashboard"); // dashboard | topup | send | history | profile | settings
+      const [menuOpen, setMenuOpen] = useState(false);
+
+      // Auth Form State
+      const [authMode, setAuthMode] = useState("login"); // login | register
+      const [authName, setAuthName] = useState("");
+      const [authEmail, setAuthEmail] = useState("");
+      const [authPassword, setAuthPassword] = useState("");
+      const [authError, setAuthError] = useState("");
+
+      // Top-up Flow State
+      const [topUpAmount, setTopUpAmount] = useState("");
+      const [topUpStep, setTopUpStep] = useState(1); // 1: enter, 2: confirm
+      const [topUpError, setTopUpError] = useState("");
+
+      // Send Coins Flow State
+      const [recipientQuery, setRecipientQuery] = useState("");
+      const [selectedRecipient, setSelectedRecipient] = useState(null);
+      const [showSuggestions, setShowSuggestions] = useState(false);
+      const [sendAmount, setSendAmount] = useState("");
+      const [sendStep, setSendStep] = useState(1); // 1: form, 2: confirm
+      const [sendError, setSendError] = useState("");
+      const [isSubmitting, setIsSubmitting] = useState(false);
+
+      // Success Animation Overlay State
+      const [successData, setSuccessData] = useState(null);
+
+      // Settings Toast
+      const [toastMsg, setToastMsg] = useState("");
+      const showToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(""), 3000);
+      };
+
+      // =======================================================================
+      // AUTH HANDLERS
+      // =======================================================================
+      const handleAuthSubmit = (e) => {
+        e.preventDefault();
+        setAuthError("");
+
+        const emailClean = authEmail.trim().toLowerCase();
+        if (!emailClean || !authPassword.trim() || (authMode === "register" && !authName.trim())) {
+          setAuthError(t.errFillFields);
+          return;
+        }
+        if (!emailClean.includes("@")) {
+          setAuthError(t.errInvalidEmail);
+          return;
+        }
+        if (authPassword.length < 6) {
+          setAuthError(t.errShortPassword);
+          return;
+        }
+
+        if (authMode === "register") {
+          const exists = users.some((u) => u.email.toLowerCase() === emailClean);
+          if (exists) {
+            setAuthError(t.errUserExists);
+            return;
+          }
+          const newUser = {
+            uid: "usr_" + Date.now(),
+            name: authName.trim(),
+            email: emailClean,
+            password: authPassword,
+            walletId: "ORJ-" + Math.floor(1000 + Math.random() * 9000) + "-" + Math.floor(1000 + Math.random() * 9000),
+            balance: 1000.00 // Welcome bonus
+          };
+          setUsers((prev) => [...prev, newUser]);
+          setCurrentUserUid(newUser.uid);
+          setActivePage("dashboard");
+          setAuthName("");
+          setAuthEmail("");
+          setAuthPassword("");
+        } else {
+          const found = users.find(
+            (u) => u.email.toLowerCase() === emailClean && u.password === authPassword
+          );
+          if (!found) {
+            setAuthError(t.errInvalidCreds);
+            return;
+          }
+          setCurrentUserUid(found.uid);
+          setActivePage("dashboard");
+          setAuthEmail("");
+          setAuthPassword("");
+        }
+      };
+
+      const handleLogout = () => {
+        setMenuOpen(false);
+        setCurrentUserUid(null);
+        setActivePage("dashboard");
+      };
+
+      // =======================================================================
+      // AUTOCOMPLETE RECIPIENT FILTER (WORKS EVEN FOR 1-2 LETTERS)
+      // =======================================================================
+      const matchingRecipients = useMemo(() => {
+        if (!currentUser) return [];
+        const q = recipientQuery.trim().toLowerCase();
+        const others = users.filter((u) => u.uid !== currentUser.uid);
+        if (!q) return others;
+        return others.filter(
+          (u) =>
+            u.name.toLowerCase().includes(q) ||
+            u.walletId.toLowerCase().includes(q)
+        );
+      }, [users, currentUser, recipientQuery]);
+
+      // =======================================================================
+      // TOP-UP HANDLERS
+      // =======================================================================
+      const handleTopUpNext = (e) => {
+        e.preventDefault();
+        setTopUpError("");
+        const val = parseFloat(topUpAmount);
+        if (isNaN(val) || val <= 0) {
+          setTopUpError(t.errInvalidAmount);
+          return;
+        }
+        setTopUpStep(2);
+      };
+
+      const handleTopUpConfirm = () => {
+        if (isSubmitting || !currentUser) return;
+        setIsSubmitting(true);
+
+        const val = parseFloat(topUpAmount);
+        const txId = "tx_topup_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+        // Atomic balance update
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.uid === currentUser.uid
+              ? { ...u, balance: Number((u.balance + val).toFixed(2)) }
+              : u
+          )
+        );
+
+        const newTx = {
+          id: txId,
+          type: "topup",
+          senderUid: "SYSTEM",
+          senderName: "ORINJI Top-Up",
+          recipientUid: currentUser.uid,
+          recipientName: currentUser.name,
+          amount: val,
+          timestamp: Date.now()
+        };
+
+        setTransactions((prev) => [newTx, ...prev]);
+        setIsSubmitting(false);
+        setTopUpStep(1);
+        setTopUpAmount("");
+        setActivePage("dashboard");
+
+        setSuccessData({
+          isTopUp: true,
+          title: t.topUpSuccessTitle,
+          amount: val,
+          recipientName: currentUser.name,
+          subLabel: t.topUpSuccessSub
+        });
+      };
+
+      // =======================================================================
+      // SEND COINS HANDLERS
+      // =======================================================================
+      const handleSendValidate = (e) => {
+        e.preventDefault();
+        setSendError("");
+
+        // Match recipient either from selected object or exact name match
+        let target = selectedRecipient;
+        if (!target && recipientQuery.trim()) {
+          target = users.find(
+            (u) =>
+              u.uid !== currentUser.uid &&
+              u.name.toLowerCase() === recipientQuery.trim().toLowerCase()
+          );
+        }
+
+        if (!target) {
+          setSendError(t.errSelectRecipient);
+          return;
+        }
+        if (target.uid === currentUser.uid) {
+          setSendError(t.errSelfTransfer);
+          return;
+        }
+
+        const val = parseFloat(sendAmount);
+        if (isNaN(val) || val <= 0) {
+          setSendError(t.errInvalidAmount);
+          return;
+        }
+        if (val > currentUser.balance) {
+          setSendError(t.errInsufficientFunds);
+          return;
+        }
+
+        setSelectedRecipient(target);
+        setSendStep(2);
+      };
+
+      const handleSendConfirm = () => {
+        if (isSubmitting || !currentUser || !selectedRecipient) return;
+        setIsSubmitting(true);
+
+        const val = parseFloat(sendAmount);
+
+        // Final re-validation against negative balance
+        if (val <= 0 || val > currentUser.balance) {
+          setSendError(t.errInsufficientFunds);
+          setIsSubmitting(false);
+          setSendStep(1);
+          return;
+        }
+
+        const txId = "tx_send_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+        // Atomic transfer: deduct from sender & credit recipient
+        setUsers((prev) =>
+          prev.map((u) => {
+            if (u.uid === currentUser.uid) {
+              return { ...u, balance: Number((u.balance - val).toFixed(2)) };
+            }
+            if (u.uid === selectedRecipient.uid) {
+              return { ...u, balance: Number((u.balance + val).toFixed(2)) };
+            }
+            return u;
+          })
+        );
+
+        const newTx = {
+          id: txId,
+          type: "transfer",
+          senderUid: currentUser.uid,
+          senderName: currentUser.name,
+          recipientUid: selectedRecipient.uid,
+          recipientName: selectedRecipient.name,
+          amount: val,
+          timestamp: Date.now()
+        };
+
+        setTransactions((prev) => [newTx, ...prev]);
+
+        const savedRecipientName = selectedRecipient.name;
+        setIsSubmitting(false);
+        setSendStep(1);
+        setRecipientQuery("");
+        setSelectedRecipient(null);
+        setSendAmount("");
+        setActivePage("dashboard");
+
+        // Trigger Required Payment Success Animation
+        setSuccessData({
+          isTopUp: false,
+          title: lang === "ru" ? "ПЛАТЁЖ УСПЕШНО ВЫПОЛНЕН" : "PAYMENT SUCCESSFUL",
+          amount: val,
+          recipientName: savedRecipientName,
+          subLabel: t.sentSummary
+        });
+      };
+
+      // =======================================================================
+      // USER TRANSACTIONS FILTER
+      // =======================================================================
+      const userTransactions = useMemo(() => {
+        if (!currentUser) return [];
+        return transactions.filter(
+          (tx) => tx.senderUid === currentUser.uid || tx.recipientUid === currentUser.uid
+        );
+      }, [transactions, currentUser]);
+
+      const formatDate = (ts) => {
+        const d = new Date(ts);
+        return d.toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      };
+
+      // =======================================================================
+      // LANGUAGE SWITCHER COMPONENT
+      // =======================================================================
+      const LanguageSwitcher = () => (
+        <div className="inline-flex items-center bg-white/10 border border-white/15 rounded-xl p-0.5">
+          <button
+            type="button"
+            onClick={() => toggleLanguage("en")}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+              lang === "en"
+                ? "bg-emerald-500 text-slate-950 shadow-sm"
+                : "text-white/75 hover:text-white"
+            }`}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleLanguage("ru")}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+              lang === "ru"
+                ? "bg-emerald-500 text-slate-950 shadow-sm"
+                : "text-white/75 hover:text-white"
+            }`}
+          >
+            RU
+          </button>
+        </div>
+      );
+
+      // =======================================================================
+      // BRAND LOGO COMPONENT
+      // =======================================================================
+      const BrandLogo = ({ onClick }) => (
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex items-center gap-2.5 text-left group focus:outline-none"
+        >
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/25 group-hover:scale-105 transition">
+            <Icon name="coins" className="w-5 h-5 text-slate-950" />
+          </div>
+          <div>
+            <span className="font-extrabold tracking-tight text-base sm:text-lg text-white block leading-none">
+              ORINJI <span className="text-emerald-400">COIN</span>
+            </span>
+            <span className="text-[10px] text-emerald-300/75 font-medium tracking-wider uppercase">
+              Digital Wallet
+            </span>
+          </div>
+        </button>
+      );
+
+      // =======================================================================
+      // VIEW 1: AUTHENTICATION (LOGIN / REGISTER)
+      // =======================================================================
+      if (!currentUser) {
+        return (
+          <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6">
+            {/* Top Bar */}
+            <header className="max-w-md w-full mx-auto flex items-center justify-between">
+              <BrandLogo onClick={() => {}} />
+              <LanguageSwitcher />
+            </header>
+
+            {/* Auth Card */}
+            <main className="max-w-md w-full mx-auto my-8 glass-card rounded-3xl p-6 sm:p-8 slide-in">
+              <div className="mb-6">
+                <h1 className="text-2xl font-extrabold text-white">
+                  {authMode === "login" ? t.loginTitle : t.registerTitle}
+                </h1>
+                <p className="text-sm text-white/65 mt-1">
+                  {authMode === "login" ? t.loginSubtitle : t.registerSubtitle}
+                </p>
+              </div>
+
+              {authError && (
+                <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-medium flex items-center gap-2">
+                  <Icon name="alert-circle" className="w-4 h-4 text-rose-400" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleAuthSubmit} className="space-y-4">
+                {authMode === "register" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-white/75 mb-1.5">
+                      {t.fullName}
+                    </label>
+                    <input
+                      type="text"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder={t.fullNamePlaceholder}
+                      className="w-full px-4 py-3.5 rounded-2xl bg-white/5 border border-white/15 text-white placeholder-white/35 text-sm focus:outline-none focus:border-emerald-400 transition"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-white/75 mb-1.5">
+                    {t.email}
+                  </label>
+                  <input
+                    type="email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder={t.emailPlaceholder}
+                    className="w-full px-4 py-3.5 rounded-2xl bg-white/5 border border-white/15 text-white placeholder-white/35 text-sm focus:outline-none focus:border-emerald-400 transition"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-white/75 mb-1.5">
+                    {t.password}
+                  </label>
+                  <input
+                    type="password"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder={t.passwordPlaceholder}
+                    className="w-full px-4 py-3.5 rounded-2xl bg-white/5 border border-white/15 text-white placeholder-white/35 text-sm focus:outline-none focus:border-emerald-400 transition"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/20 transition active:scale-[0.99]"
+                >
+                  {authMode === "login" ? t.signInBtn : t.signUpBtn}
+                </button>
+              </form>
+
+              {/* Toggle Auth Mode */}
+              <div className="mt-6 text-center text-xs text-white/70">
+                {authMode === "login" ? t.noAccount : t.hasAccount}{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(authMode === "login" ? "register" : "login");
+                    setAuthError("");
+                  }}
+                  className="text-emerald-400 font-bold hover:underline ml-1"
+                >
+                  {authMode === "login" ? t.switchToRegister : t.switchToLogin}
+                </button>
+              </div>
+
+              {/* Quick Demo Accounts */}
+              {authMode === "login" && (
+                <div className="mt-6 pt-5 border-t border-white/10">
+                  <p className="text-[11px] font-semibold text-white/50 mb-2.5">
+                    {t.demoHint}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {SEED_USERS.slice(0, 3).map((demo) => (
+                      <button
+                        key={demo.uid}
+                        type="button"
+                        onClick={() => {
+                          setAuthEmail(demo.email);
+                          setAuthPassword(demo.password);
+                          setAuthError("");
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 text-[11px] font-semibold text-emerald-300 transition"
+                      >
+                        {demo.name.split(" ")[0]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </main>
+
+            <footer className="text-center text-[11px] text-white/40">
+              ORINJI COIN • Secure Digital Financial Network
+            </footer>
+          </div>
+        );
+      }
+
+      // =======================================================================
+      // VIEW 2: AUTHENTICATED WALLET APPLICATION
+      // =======================================================================
+      return (
+        <div className="min-h-screen pb-12">
+          {/* Payment / Top-Up Success Fullscreen Animation */}
+          {successData && (
+            <SuccessOverlay
+              title={successData.title}
+              recipientName={successData.recipientName}
+              amount={successData.amount}
+              subLabel={successData.subLabel}
+              doneLabel={lang === "ru" ? "ГОТОВО" : "DONE"}
+              isTopUp={successData.isTopUp}
+              onDone={() => setSuccessData(null)}
+            />
+          )}
+
+          {/* Toast Notification */}
+          {toastMsg && (
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-xl">
+              {toastMsg}
+            </div>
+          )}
+
+          {/* Top Navigation Bar */}
+          <header className="sticky top-0 z-30 backdrop-blur-xl bg-[#050f1e]/80 border-b border-white/10">
+            <div className="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
+              <BrandLogo
+                onClick={() => {
+                  setActivePage("dashboard");
+                  setTopUpStep(1);
+                  setSendStep(1);
+                }}
+              />
+
+              <div className="flex items-center gap-3">
+                <LanguageSwitcher />
+
+                {/* Three-line Hamburger Menu Button */}
+                <button
+                  type="button"
+                  aria-label="Menu"
+                  onClick={() => setMenuOpen(true)}
+                  className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 flex flex-col items-center justify-center gap-1.5 transition"
+                >
+                  <span className="w-5 h-0.5 bg-white rounded-full" />
+                  <span className="w-5 h-0.5 bg-white rounded-full" />
+                  <span className="w-5 h-0.5 bg-white rounded-full" />
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Side Navigation Drawer (Hamburger Menu) */}
+          {menuOpen && (
+            <div className="fixed inset-0 z-50 flex justify-end">
+              {/* Backdrop */}
+              <div
+                onClick={() => setMenuOpen(false)}
+                className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+              />
+
+              {/* Drawer Panel */}
+              <aside className="relative z-10 w-80 max-w-[85vw] h-full bg-gradient-to-b from-[#08182e] to-[#062620] border-l border-emerald-400/20 p-6 flex flex-col justify-between shadow-2xl">
+                <div>
+                  <div className="flex items-center justify-between pb-6 border-b border-white/10">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center font-extrabold text-emerald-300">
+                        {currentUser.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm text-white">{currentUser.name}</p>
+                        <p className="text-[11px] text-emerald-300/80 font-mono">{currentUser.walletId}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setMenuOpen(false)}
+                      className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/80"
+                    >
+                      <Icon name="x" className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* Navigation Links */}
+                  <nav className="mt-6 space-y-2">
+                    <button
+                      onClick={() => {
+                        setActivePage("topup");
+                        setTopUpStep(1);
+                        setTopUpError("");
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl hover:bg-white/10 text-left text-sm font-semibold text-white transition"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <Icon name="plus-circle" className="w-5 h-5" />
+                      </div>
+                      <span>{t.navTopUp}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActivePage("history");
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl hover:bg-white/10 text-left text-sm font-semibold text-white transition"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                        <Icon name="history" className="w-5 h-5" />
+                      </div>
+                      <span>{t.navHistory}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActivePage("settings");
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl hover:bg-white/10 text-left text-sm font-semibold text-white transition"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-300 flex items-center justify-center">
+                        <Icon name="settings" className="w-5 h-5" />
+                      </div>
+                      <span>{t.navSettings}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActivePage("profile");
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl hover:bg-white/10 text-left text-sm font-semibold text-white transition"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center">
+                        <Icon name="user" className="w-5 h-5" />
+                      </div>
+                      <span>{t.navProfile}</span>
+                    </button>
+                  </nav>
+                </div>
+
+                {/* Logout */}
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-300 font-bold text-sm transition"
+                >
+                  <Icon name="log-out" className="w-4 h-4" />
+                  <span>{t.logout}</span>
+                </button>
+              </aside>
+            </div>
+          )}
+
+          {/* MAIN CONTENT CONTAINER */}
+          <main className="max-w-xl mx-auto px-4 pt-6">
+            {/* =============================================================== */}
+            {/* PAGE: DASHBOARD                                                 */}
+            {/* =============================================================== */}
+            {activePage === "dashboard" && (
+              <div className="space-y-6 slide-in">
+                {/* Large Wallet Balance Card */}
+                <section className="wallet-hero-card rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/85">
+                        {t.totalBalance}
+                      </p>
+                      <div className="mt-1.5 flex items-baseline gap-2.5">
+                        <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                          {currentUser.balance.toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                          })}
+                        </span>
+                        <span className="text-sm font-extrabold text-emerald-400">
+                          ORINJI
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+                      <Icon name="wallet" className="w-6 h-6 text-emerald-300" />
+                    </div>
+                  </div>
+
+                  {/* Card Footer Info */}
+                  <div className="flex items-center justify-between text-xs text-white/65 pb-6 border-b border-white/10">
+                    <span>{currentUser.name}</span>
+                    <span className="font-mono text-white/80">{currentUser.walletId}</span>
+                  </div>
+
+                  {/* Action Buttons: Prominent SEND & Top-Up */}
+                  <div className="mt-5 grid grid-cols-3 gap-3">
+                    <button
+                      onClick={() => {
+                        setActivePage("send");
+                        setSendStep(1);
+                        setSendError("");
+                        setRecipientQuery("");
+                        setSelectedRecipient(null);
+                        setSendAmount("");
+                      }}
+                      className="col-span-2 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition"
+                    >
+                      <Icon name="send" className="w-4 h-4" />
+                      <span>{t.sendBtn}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setActivePage("topup");
+                        setTopUpStep(1);
+                        setTopUpAmount("");
+                        setTopUpError("");
+                      }}
+                      className="col-span-1 py-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Icon name="plus" className="w-4 h-4 text-emerald-400" />
+                      <span>{t.topUpAction}</span>
+                    </button>
+                  </div>
+                </section>
+
+                {/* Transaction History Section */}
+                <section className="glass-card rounded-3xl p-5 sm:p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-base font-extrabold text-white">
+                      {t.recentTransactions}
+                    </h2>
+                    {userTransactions.length > 0 && (
+                      <button
+                        onClick={() => setActivePage("history")}
+                        className="text-xs font-bold text-emerald-400 hover:underline"
+                      >
+                        {t.viewAll}
+                      </button>
+                    )}
+                  </div>
+
+                  {userTransactions.length === 0 ? (
+                    <div className="py-10 text-center space-y-2">
+                      <div className="w-12 h-12 rounded-2xl bg-white/5 mx-auto flex items-center justify-center text-white/40">
+                        <Icon name="receipt" className="w-6 h-6" />
+                      </div>
+                      <p className="text-sm font-bold text-white/80">{t.noTransactions}</p>
+                      <p className="text-xs text-white/50">{t.noTransactionsSub}</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {userTransactions.slice(0, 6).map((tx) => {
+                        const isTopUp = tx.type === "topup";
+                        const isIncoming = isTopUp || tx.recipientUid === currentUser.uid;
+                        const title = isTopUp
+                          ? t.topUpLabel
+                          : isIncoming
+                          ? `${t.receivedFrom} ${tx.senderName}`
+                          : `${t.sentTo} ${tx.recipientName}`;
+
+                        return (
+                          <div
+                            key={tx.id}
+                            className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] transition"
+                          >
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <div
+                                className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                                  isIncoming
+                                    ? "bg-emerald-500/15 text-emerald-400"
+                                    : "bg-sky-500/15 text-sky-300"
+                                }`}
+                              >
+                                <Icon
+                                  name={isTopUp ? "plus-circle" : isIncoming ? "arrow-down-left" : "arrow-up-right"}
+                                  className="w-5 h-5"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-white truncate">{title}</p>
+                                <p className="text-[11px] text-white/50">{formatDate(tx.timestamp)}</p>
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0 ml-3">
+                              <p
+                                className={`text-sm font-extrabold ${
+                                  isIncoming ? "text-emerald-400" : "text-white"
+                                }`}
+                              >
+                                {isIncoming ? "+" : "-"}
+                                {tx.amount.toLocaleString()}
+                              </p>
+                              <p className="text-[10px] font-bold text-white/45">ORINJI</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* PAGE: WALLET TOP-UP (ПОПОЛНЕНИЕ КОШЕЛЬКА)                        */}
+            {/* =============================================================== */}
+            {activePage === "topup" && (
+              <div className="glass-card rounded-3xl p-6 sm:p-7 slide-in">
+                <div className="flex items-center gap-3 mb-6">
+                  <button
+                    onClick={() => {
+                      if (topUpStep === 2) setTopUpStep(1);
+                      else setActivePage("dashboard");
+                    }}
+                    className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-white"
+                  >
+                    <Icon name="arrow-left" className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-lg sm:text-xl font-extrabold text-white">
+                    {topUpStep === 1 ? t.topUpTitle : t.confirmTopUpTitle}
+                  </h1>
+                </div>
+
+                {topUpError && (
+                  <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-medium flex items-center gap-2">
+                    <Icon name="alert-circle" className="w-4 h-4 text-rose-400" />
+                    <span>{topUpError}</span>
+                  </div>
+                )}
+
+                {topUpStep === 1 ? (
+                  <form onSubmit={handleTopUpNext} className="space-y-5">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/75 mb-2">
+                        {t.enterAmount}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="any"
+                          min="1"
+                          value={topUpAmount}
+                          onChange={(e) => setTopUpAmount(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full px-4 py-4 pr-20 rounded-2xl bg-white/5 border border-white/15 text-2xl font-extrabold text-white placeholder-white/25 focus:outline-none focus:border-emerald-400 transition"
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-extrabold text-emerald-400">
+                          ORINJI
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-white/55 mb-2">{t.quickAmounts}</p>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[100, 500, 1000, 5000].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setTopUpAmount(String(preset))}
+                            className="py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 text-xs font-bold text-emerald-300 transition"
+                          >
+                            +{preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm tracking-wider shadow-lg shadow-emerald-500/25 transition"
+                    >
+                      {t.nextBtn}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-6">
+                    <div className="p-5 rounded-2xl bg-white/5 border border-emerald-400/25 space-y-3 text-center">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                        {t.amountToAdd}
+                      </p>
+                      <p className="text-3xl font-extrabold text-emerald-400">
+                        +{parseFloat(topUpAmount).toLocaleString()} <span className="text-sm text-white">ORINJI</span>
+                      </p>
+                      <p className="text-xs text-emerald-300/80">{t.feeFree}</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setTopUpStep(1)}
+                        className="py-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm transition"
+                      >
+                        {t.backBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleTopUpConfirm}
+                        className="py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm tracking-wider shadow-lg shadow-emerald-500/25 transition"
+                      >
+                        {t.confirmBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* PAGE: SEND COINS (ОПЛАТИТЬ)                                     */}
+            {/* =============================================================== */}
+            {activePage === "send" && (
+              <div className="glass-card rounded-3xl p-6 sm:p-7 slide-in">
+                <div className="flex items-center gap-3 mb-6">
+                  <button
+                    onClick={() => {
+                      if (sendStep === 2) setSendStep(1);
+                      else setActivePage("dashboard");
+                    }}
+                    className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-white"
+                  >
+                    <Icon name="arrow-left" className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-lg sm:text-xl font-extrabold text-white">
+                    {sendStep === 1 ? t.sendTitle : t.confirmTransferTitle}
+                  </h1>
+                </div>
+
+                {sendError && (
+                  <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-medium flex items-center gap-2">
+                    <Icon name="alert-circle" className="w-4 h-4 text-rose-400" />
+                    <span>{sendError}</span>
+                  </div>
+                )}
+
+                {sendStep === 1 ? (
+                  <form onSubmit={handleSendValidate} className="space-y-5">
+                    {/* First Input: Recipient Name with Live Autocomplete */}
+                    <div className="relative">
+                      <label className="block text-xs font-semibold text-white/75 mb-2">
+                        {t.recipientLabel}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={recipientQuery}
+                          onFocus={() => setShowSuggestions(true)}
+                          onChange={(e) => {
+                            setRecipientQuery(e.target.value);
+                            setSelectedRecipient(null);
+                            setShowSuggestions(true);
+                          }}
+                          placeholder={t.recipientPlaceholder}
+                          className="w-full px-4 py-3.5 pr-10 rounded-2xl bg-white/5 border border-white/15 text-white placeholder-white/35 text-sm focus:outline-none focus:border-emerald-400 transition"
+                        />
+                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40">
+                          <Icon name="search" className="w-4 h-4" />
+                        </span>
+                      </div>
+
+                      {/* Autocomplete Dropdown (Triggers on 1+ letters or focus) */}
+                      {showSuggestions && recipientQuery.trim().length >= 1 && (
+                        <div className="mt-2 rounded-2xl bg-[#091e34] border border-emerald-400/30 shadow-2xl overflow-hidden max-h-56 overflow-y-auto z-20">
+                          {matchingRecipients.length === 0 ? (
+                            <div className="p-4 text-xs text-white/55 text-center">
+                              {t.noUsersFound}
+                            </div>
+                          ) : (
+                            matchingRecipients.map((user) => (
+                              <button
+                                key={user.uid}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedRecipient(user);
+                                  setRecipientQuery(user.name);
+                                  setShowSuggestions(false);
+                                  setSendError("");
+                                }}
+                                className="w-full px-4 py-3 flex items-center justify-between hover:bg-emerald-500/15 text-left border-b border-white/5 last:border-none transition"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs flex items-center justify-center">
+                                    {user.name.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-bold text-white">{user.name}</p>
+                                    <p className="text-[11px] text-white/50 font-mono">{user.walletId}</p>
+                                  </div>
+                                </div>
+                                <Icon name="check-circle-2" className="w-4 h-4 text-emerald-400 opacity-75" />
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Second Input: Amount of ORINJI coins */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-xs font-semibold text-white/75">
+                          {t.amountLabel}
+                        </label>
+                        <span className="text-[11px] text-emerald-300/80 font-medium">
+                          {t.availableBalance}: {currentUser.balance.toLocaleString()} ORINJI
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="any"
+                          min="0.01"
+                          value={sendAmount}
+                          onChange={(e) => setSendAmount(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full px-4 py-4 pr-20 rounded-2xl bg-white/5 border border-white/15 text-2xl font-extrabold text-white placeholder-white/25 focus:outline-none focus:border-emerald-400 transition"
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-extrabold text-emerald-400">
+                          ORINJI
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Third Element: ОПЛАТИТЬ / PAY Button */}
+                    <button
+                      type="submit"
+                      className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm tracking-wider shadow-lg shadow-emerald-500/25 transition"
+                    >
+                      {lang === "ru" ? "ОПЛАТИТЬ" : "PAY"}
+                    </button>
+                  </form>
+                ) : (
+                  /* Transaction Confirmation Screen */
+                  <div className="space-y-6">
+                    <div className="p-5 rounded-2xl bg-white/5 border border-emerald-400/25 space-y-4">
+                      <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                        <span className="text-xs text-white/60">{t.recipient}</span>
+                        <div className="text-right">
+                          <p className="text-sm font-bold text-white">{selectedRecipient?.name}</p>
+                          <p className="text-[11px] font-mono text-white/50">{selectedRecipient?.walletId}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-white/60">{t.transferAmount}</span>
+                        <span className="text-xl font-extrabold text-emerald-400">
+                          {parseFloat(sendAmount).toLocaleString()} ORINJI
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSendStep(1)}
+                        className="py-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm transition"
+                      >
+                        {t.backBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSendConfirm}
+                        className="py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wider shadow-lg shadow-emerald-500/25 transition"
+                      >
+                        {t.confirmPayBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* PAGE: FULL TRANSACTION HISTORY                                  */}
+            {/* =============================================================== */}
+            {activePage === "history" && (
+              <div className="glass-card rounded-3xl p-6 slide-in">
+                <div className="flex items-center gap-3 mb-6">
+                  <button
+                    onClick={() => setActivePage("dashboard")}
+                    className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-white"
+                  >
+                    <Icon name="arrow-left" className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-lg sm:text-xl font-extrabold text-white">
+                    {t.navHistory}
+                  </h1>
+                </div>
+
+                {userTransactions.length === 0 ? (
+                  <p className="text-sm text-white/60 text-center py-10">{t.noTransactions}</p>
+                ) : (
+                  <div className="space-y-3">
+                    {userTransactions.map((tx) => {
+                      const isTopUp = tx.type === "topup";
+                      const isIncoming = isTopUp || tx.recipientUid === currentUser.uid;
+                      const title = isTopUp
+                        ? t.topUpLabel
+                        : isIncoming
+                        ? `${t.receivedFrom} ${tx.senderName}`
+                        : `${t.sentTo} ${tx.recipientName}`;
+
+                      return (
+                        <div
+                          key={tx.id}
+                          className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.06]"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div
+                              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                                isIncoming
+                                  ? "bg-emerald-500/15 text-emerald-400"
+                                  : "bg-sky-500/15 text-sky-300"
+                              }`}
+                            >
+                              <Icon
+                                name={isTopUp ? "plus-circle" : isIncoming ? "arrow-down-left" : "arrow-up-right"}
+                                className="w-5 h-5"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-white truncate">{title}</p>
+                              <p className="text-[11px] text-white/50">{formatDate(tx.timestamp)}</p>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0 ml-3">
+                            <p className={`text-sm font-extrabold ${isIncoming ? "text-emerald-400" : "text-white"}`}>
+                              {isIncoming ? "+" : "-"}
+                              {tx.amount.toLocaleString()}
+                            </p>
+                            <p className="text-[10px] font-bold text-white/45">ORINJI</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* PAGE: PROFILE                                                   */}
+            {/* =============================================================== */}
+            {activePage === "profile" && (
+              <div className="glass-card rounded-3xl p-6 slide-in space-y-6">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setActivePage("dashboard")}
+                    className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-white"
+                  >
+                    <Icon name="arrow-left" className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-lg sm:text-xl font-extrabold text-white">{t.profileTitle}</h1>
+                </div>
+
+                <div className="flex flex-col items-center text-center py-4">
+                  <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-3xl font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 mb-3">
+                    {currentUser.name.charAt(0).toUpperCase()}
+                  </div>
+                  <h2 className="text-xl font-extrabold text-white">{currentUser.name}</h2>
+                  <p className="text-xs text-emerald-300 mt-1">{t.accountStatus}</p>
+                </div>
+
+                <div className="space-y-3 text-sm">
+                  <div className="p-4 rounded-2xl bg-white/5 flex justify-between">
+                    <span className="text-white/60">{t.email}</span>
+                    <span className="font-semibold text-white">{currentUser.email}</span>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-white/5 flex justify-between">
+                    <span className="text-white/60">{t.walletId}</span>
+                    <span className="font-mono font-bold text-emerald-300">{currentUser.walletId}</span>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-white/5 flex justify-between">
+                    <span className="text-white/60">{t.memberSince}</span>
+                    <span className="font-semibold text-emerald-400">{t.activeStatus}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* PAGE: SETTINGS                                                  */}
+            {/* =============================================================== */}
+            {activePage === "settings" && (
+              <div className="glass-card rounded-3xl p-6 slide-in space-y-6">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setActivePage("dashboard")}
+                    className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/15 flex items-center justify-center text-white"
+                  >
+                    <Icon name="arrow-left" className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-lg sm:text-xl font-extrabold text-white">{t.settingsTitle}</h1>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-white/5 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-white">{t.languageSetting}</p>
+                      <p className="text-xs text-white/55">English / Русский</p>
+                    </div>
+                    <LanguageSwitcher />
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-white/5 flex items-start gap-3">
+                    <Icon name="shield-check" className="w-5 h-5 text-emerald-400 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-bold text-white">{t.securitySetting}</p>
+                      <p className="text-xs text-white/60 mt-0.5">{t.securityDesc}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUsers(SEED_USERS);
+                      setTransactions(SEED_TRANSACTIONS);
+                      setCurrentUserUid(SEED_USERS[0].uid);
+                      showToast(t.resetConfirm);
+                    }}
+                    className="w-full py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white/85 transition"
+                  >
+                    {t.resetDemoData}
+                  </button>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
